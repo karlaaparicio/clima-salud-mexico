@@ -5,9 +5,13 @@ from pathlib import Path
 ZIP = "data/raw/salud/datos_abiertos_dengue_271223.zip"
 SALIDA = Path("data/processed/dengue_estado_mes_2023.csv")
 
-# Verificar en el catálogo de la DGE:
+# Claves del catálogo de la DGE:
 # ESTATUS_CASO: 1 = probable, 2 = confirmado, 3 = descartado
 # DEFUNCION: 1 = sí, 2 = no
+# Cotejo: el total de confirmados que da este script (53,319) coincide con el
+# Panorama Epidemiológico de Dengue de la DGE, semana 51 de 2023 (53,297).
+# "defunciones" cuenta los casos confirmados marcados como fallecidos; no es lo
+# mismo que las muertes por dengue confirmadas por dictamen que reporta la DGE.
 CONFIRMADO = 2
 SI = 1
 

@@ -1,3 +1,9 @@
+"""Exploración del archivo de la DGE antes de limpiarlo.
+
+Muestra los valores de las columnas clave (estatus, dictamen, defunción),
+los casos por entidad y el rango de fechas, para decidir los filtros de
+limpiar_salud.py. No genera archivos.
+"""
 import zipfile
 import pandas as pd
 
