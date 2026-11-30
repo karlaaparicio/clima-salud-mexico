@@ -15,9 +15,33 @@ def barras_horizontales(df, valor, categoria, titulo_x, formato=",.0f"):
         cliponaxis=False,
         hovertemplate="%{y}<br>" + titulo_x + ": %{x:" + formato + "}<extra></extra>",
     ))
-    fig.update_xaxes(title=titulo_x)
+    fig.update_xaxes(title=titulo_x, range=_rango_con_espacio(d[valor]))
     fig.update_yaxes(title=None)
     return e.aplicar(fig, alto=max(300, 34 * len(d) + 80))
+
+
+def _rango_con_espacio(valores):
+    """Eje desde 0 con 18 % extra a la derecha para que no se corten las etiquetas."""
+    maximo = float(valores.max()) if len(valores) else 0
+    return [0, maximo * 1.18 if maximo > 0 else 1]
+
+
+def barras_resaltadas(df, valor, categoria, resaltar, nombre_si, nombre_no, titulo_x):
+    """Barras horizontales: en azul las filas con resaltar=True, en gris el resto."""
+    d = df.sort_values(valor, ascending=True)
+    fig = go.Figure()
+    for es_resaltado, nombre, color in ((True, nombre_si, e.AZUL), (False, nombre_no, e.GRIS_CONTEXTO)):
+        parte = d[d[resaltar] == es_resaltado]
+        fig.add_trace(go.Bar(
+            x=parte[valor], y=parte[categoria], orientation="h", name=nombre,
+            marker_color=color, text=parte[valor], texttemplate="%{x:,.0f}",
+            textposition="outside", cliponaxis=False, textfont=dict(color=e.TINTA),
+            hovertemplate="%{y}<br>" + titulo_x + ": %{x:,.0f}<extra>" + nombre + "</extra>",
+        ))
+    fig.update_layout(barmode="overlay")
+    fig.update_xaxes(title=titulo_x, range=_rango_con_espacio(d[valor]))
+    fig.update_yaxes(title=None, categoryorder="array", categoryarray=d[categoria].tolist())
+    return e.aplicar(fig, alto=max(300, 24 * len(d) + 110), leyenda=True)
 
 
 def mapa_calor(df, x, y, z, titulo_z, x_es_mes=False, orden_y=None, alto=380):

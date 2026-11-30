@@ -2,6 +2,7 @@
 
 AZUL = "#257de0"        # serie 1 (casos de dengue, magnitudes simples)
 NARANJA = "#f47230"     # serie 2 (precipitación)
+GRIS_CONTEXTO = "#b4b4b4"  # barras de contexto (lo que no se resalta)
 TINTA = "#191919"
 GRIS_TEXTO = "#666666"
 REJILLA = "#efefef"

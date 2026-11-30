@@ -11,8 +11,9 @@ st.write(
 )
 st.subheader("Dashboards")
 st.markdown(
-    "1. **Clima y dengue 2023**: qué estados y meses concentran más casos y cómo se "
-    "relacionan con temperatura, humedad y lluvia.\n"
+    "1. **Clima y dengue 2023**: qué estados y meses concentran más casos (los 32 "
+    "estados) y cómo se relacionan con temperatura, humedad y lluvia (los 11 estados "
+    "con una ciudad con datos de clima).\n"
     "2. **Lluvia y dengue con desfase**: si la lluvia de un mes anticipa los casos de "
     "los meses siguientes.\n"
     "3. **Calor extremo 2020-2024**: qué ciudades acumulan más días de calor extremo y "

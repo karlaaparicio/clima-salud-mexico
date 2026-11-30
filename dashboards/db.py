@@ -59,6 +59,22 @@ def clima_dengue() -> pd.DataFrame:
     return _numericas(df, df.columns.drop("estado"))
 
 
+def casos_estado_mes() -> pd.DataFrame:
+    """Casos de dengue por estado y mes de los 32 estados, sin cruzar con el clima.
+
+    tiene_clima indica si el estado tiene al menos una ciudad con datos de clima.
+    """
+    df = consultar(
+        "SELECT e.id_estado, e.nombre AS estado, cs.anio, cs.mes, "
+        "cs.casos_confirmados, cs.defunciones, "
+        "EXISTS (SELECT 1 FROM ciudad c WHERE c.id_estado = e.id_estado) AS tiene_clima "
+        "FROM casos_salud cs JOIN estado e ON e.id_estado = cs.id_estado"
+    )
+    df = _numericas(df, df.columns.drop("estado"))
+    df["tiene_clima"] = df["tiene_clima"].astype(bool)
+    return df
+
+
 def clima_ciudades() -> pd.DataFrame:
     """Clima mensual por ciudad (todos los años) con su estado."""
     clima = consultar("SELECT * FROM clima_mensual")

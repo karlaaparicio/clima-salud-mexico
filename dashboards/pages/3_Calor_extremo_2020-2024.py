@@ -33,7 +33,8 @@ por_anio = f.groupby("anio")["dias_calor_extremo"].sum()
 k1, k2, k3 = st.columns(3)
 k1.metric("Ciudad con más días de calor extremo",
           por_ciudad.sort_values("dias_calor", ascending=False).iloc[0]["ciudad"])
-k2.metric("Año con más días de calor extremo (suma de ciudades)", f"{int(por_anio.idxmax())}")
+k2.metric("Año con más días de calor extremo", f"{int(por_anio.idxmax())}",
+          help="Suma de los días de calor extremo de las ciudades seleccionadas.")
 k3.metric("Temp. máx. promedio", f"{f['temp_max_prom'].mean():.1f} °C")
 
 izq, der = st.columns(2)

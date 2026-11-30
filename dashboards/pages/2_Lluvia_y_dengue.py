@@ -23,8 +23,9 @@ st.plotly_chart(g.correlaciones_rezago(corr, nombre.lower()), width="stretch")
 mejor = corr.dropna(subset=["r"]).sort_values("r", ascending=False)
 if not mejor.empty:
     fila = mejor.iloc[0]
+    k = int(fila["rezago"])
     st.caption(
-        f"El desfase con la correlación más alta es de **{int(fila['rezago'])} mes(es)** "
+        f"El desfase con la correlación más alta es de **{k} {'mes' if k == 1 else 'meses'}** "
         f"(r = {fila['r']:.2f}). Se compara cada estado contra su propio promedio, así que "
         "el resultado refleja cómo cambian lluvia y casos a lo largo del año, no las "
         "diferencias entre estados. Con un solo año de dengue es una señal exploratoria."
