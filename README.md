@@ -19,53 +19,99 @@ Un proceso ETL (extracción, transformación y carga) que junta datos de **clima
 
 | Fuente | Datos | Acceso |
 |---|---|---|
-| [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) | Temperatura, precipitación y humedad diarias de 12 ciudades, 2020-2024 | API |
-| Dirección General de Epidemiología (Secretaría de Salud) | Casos de dengue 2023 (archivo `datos_abiertos_dengue_271223.zip`) | Descarga de datos abiertos |
+| [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) | Temperatura máxima y mínima, precipitación y humedad diarias de 12 ciudades, 2020-2024 | API (`requests`) |
+| [Datos abiertos históricos de la Dirección General de Epidemiología](https://www.gob.mx/cms/uploads/attachment/file/891410/Datos_abiertos_historicos_etv_2023.pdf) (Secretaría de Salud) | Casos de dengue 2023 (archivo `datos_abiertos_dengue_271223.zip`) | Descarga HTTP del portal de datos abiertos (`requests`) |
 
-Resultado: 720 registros de clima (ciudad y mes) y 384 de dengue (estado y mes).
+Resultado:
+- Clima: 21,924 registros diarios (12 ciudades × 1,827 días), resumidos en **720 registros** por ciudad y mes.
+- Dengue: casos confirmados de 2023 resumidos en **384 registros** por estado y mes (32 estados × 12 meses).
 
 ## Estructura del repositorio
 
 ```
-extraccion/       clima.py, salud.py: descarga de las dos fuentes
-transformacion/   limpiar_clima.py, limpiar_salud.py, revisar_salud.py
-data/raw/         datos originales
+extraccion/       clima.py (API de Open-Meteo), salud.py (descarga de la DGE)
+transformacion/   limpiar_clima.py, limpiar_salud.py, revisar_salud.py (exploración del archivo de la DGE)
+data/raw/         datos originales (el ZIP de la DGE no se sube por su tamaño: lo descarga salud.py)
 data/processed/   datos limpios (clima_ciudad_mes.csv, dengue_estado_mes_2023.csv)
-base_datos/       esquema.sql, cargar_datos.py, clima_salud_mexico.sql
+base_datos/       esquema.sql, cargar_datos.py, clima_salud_mexico.sql (exportación con los INSERT)
 dashboards/       aplicación de Streamlit (Inicio.py y carpeta pages/)
 docs/capturas/    imágenes de los dashboards
+extras/           trabajo complementario que NO forma parte del ETL (ver extras/bd_mongodb/README.md)
 ```
 
 ## Base de datos
 
 MySQL, base `clima_salud_mexico`, con las tablas `estado`, `ciudad`, `clima_mensual`, `enfermedad` y `casos_salud`, y la vista `vista_clima_salud` que cruza clima y dengue por estado y mes.
 
-Para crearla y cargarla:
+Hay dos formas de crearla:
+
+- **Importar la exportación:** abrir `base_datos/clima_salud_mexico.sql` en MySQL Workbench y ejecutarlo. Crea la base, las tablas, la vista y todos los `INSERT`.
+- **Desde Python:** `python base_datos/cargar_datos.py`. El script ejecuta `base_datos/esquema.sql` (crea la base y **borra y vuelve a crear** las tablas) y luego carga los CSV de `data/processed/`. Toma la contraseña de la variable `MYSQL_PASSWORD` o la pide al ejecutarse.
+
+## Cómo correr el proyecto
+
+Requisitos: Python 3.12 y MySQL 8. Todos los comandos se corren **desde la raíz del repositorio**.
+
+**1. Entorno e instalación**
+
+Windows (PowerShell):
+
+```
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+$env:MYSQL_PASSWORD = "tu_contraseña"
+```
+
+macOS o Linux:
+
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+export MYSQL_PASSWORD="tu_contraseña"
+```
+
+La contraseña se lee de la variable de entorno y no está escrita en el código. Variables opcionales: `MYSQL_HOST` (localhost), `MYSQL_PORT` (3306), `MYSQL_USER` (root), `MYSQL_DATABASE` (clima_salud_mexico).
+
+**2. Extracción** (opcional: los resultados ya están en `data/`)
+
+```
+python extraccion/clima.py
+python extraccion/salud.py
+```
+
+**3. Transformación** (opcional: los resultados ya están en `data/processed/`)
+
+```
+python transformacion/limpiar_clima.py
+python transformacion/limpiar_salud.py
+```
+
+**4. Carga en MySQL**
 
 ```
 python base_datos/cargar_datos.py
 ```
 
-El script crea las tablas (`base_datos/esquema.sql`) y carga los CSV de `data/processed/`. **Atención:** borra y vuelve a crear las tablas cada vez que se corre. Pide la contraseña de MySQL al ejecutarse.
-
-También se puede importar el archivo `base_datos/clima_salud_mexico.sql` desde MySQL Workbench.
-
-## Cómo correr los dashboards
-
-Requisitos: Python 3.12 (64 bits) y MySQL con la base ya cargada.
+**5. Dashboards**
 
 ```
-python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r dashboards/requirements.txt
-$env:MYSQL_PASSWORD = "tu_contraseña"
-.venv\Scripts\streamlit.exe run dashboards/Inicio.py
+streamlit run dashboards/Inicio.py
 ```
 
-Se abre en el navegador en `http://localhost:8501`. La contraseña se lee de la variable de entorno y no está escrita en el código.
+Se abre en el navegador en `http://localhost:8501`.
+
+## Limitaciones
+
+- Solo 11 estados tienen una ciudad con datos de clima. El cruce clima-dengue (dashboards 1 y 2) usa esos 11 estados, que concentran el 62 % de los casos; el panorama nacional del dashboard 1 muestra los 32.
+- El archivo de la DGE tiene corte al 27 de diciembre de 2023 y los casos se registran con retraso, así que **diciembre está incompleto**.
+- Los datos de dengue cubren solo 2023, así que las correlaciones son exploratorias. Una correlación no prueba que el clima cause los casos.
+- El clima de Open-Meteo es un modelo de reanálisis para un punto de cada ciudad, no la medición de una estación.
 
 ## Tecnologías
 
-Python, pandas, MySQL, SQLAlchemy, Streamlit y Plotly.
+Python, requests, pandas, MySQL, mysql-connector-python, SQLAlchemy, Streamlit y Plotly.
 
 ## Repositorio
 
