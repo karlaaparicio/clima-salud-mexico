@@ -1,11 +1,23 @@
+"""Crea la base clima_salud_mexico y carga los CSV de data/processed/.
+
+Se corre desde cualquier carpeta:  python base_datos/cargar_datos.py
+Cada vez que se ejecuta BORRA y vuelve a crear las tablas (esquema.sql).
+
+La conexión usa las mismas variables de entorno que los dashboards:
+MYSQL_HOST (127.0.0.1), MYSQL_PORT (3306), MYSQL_USER (root) y MYSQL_PASSWORD.
+Si MYSQL_PASSWORD no está definida, la contraseña se pide al ejecutar.
+"""
 import getpass
+import os
 from pathlib import Path
 
 import mysql.connector
 import pandas as pd
 
-CSV_CLIMA = Path("data/processed/clima_ciudad_mes.csv")
-CSV_SALUD = Path("data/processed/dengue_estado_mes_2023.csv")
+RAIZ = Path(__file__).resolve().parents[1]
+ESQUEMA = RAIZ / "base_datos" / "esquema.sql"
+CSV_CLIMA = RAIZ / "data" / "processed" / "clima_ciudad_mes.csv"
+CSV_SALUD = RAIZ / "data" / "processed" / "dengue_estado_mes_2023.csv"
 
 
 def py(valor):
@@ -18,14 +30,17 @@ def py(valor):
 
 
 class BaseDatos:
-    """Maneja la conexión a MySQL. La contraseña se pide al ejecutar."""
+    """Maneja la conexión a MySQL (sin elegir base: esquema.sql la crea y la usa)."""
 
-    def __init__(self, host="127.0.0.1", puerto=3306, usuario="root",
-                 base="clima_salud_mexico"):
-        clave = getpass.getpass(f"Contraseña de MySQL para {usuario}: ")
+    def __init__(self):
+        usuario = os.getenv("MYSQL_USER", "root")
+        clave = os.getenv("MYSQL_PASSWORD")
+        if clave is None:
+            clave = getpass.getpass(f"Contraseña de MySQL para {usuario}: ")
         self.conn = mysql.connector.connect(
-            host=host, port=puerto, user=usuario, password=clave,
-            database=base, charset="utf8mb4",
+            host=os.getenv("MYSQL_HOST", "127.0.0.1"),
+            port=int(os.getenv("MYSQL_PORT", "3306")),
+            user=usuario, password=clave, charset="utf8mb4",
         )
 
     def ejecutar(self, sql, params=None):
@@ -112,11 +127,16 @@ class CargadorSalud:
         return self.bd.insertar_varios(sql, filas)
 
 
-def vaciar_tablas(bd):
-    """Permite volver a ejecutar el script sin duplicar datos."""
-    for tabla in ("casos_salud", "clima_mensual", "ciudad"):
-        bd.ejecutar(f"DELETE FROM {tabla}")
-        bd.ejecutar(f"ALTER TABLE {tabla} AUTO_INCREMENT = 1")
+def crear_esquema(bd, archivo=ESQUEMA):
+    """Ejecuta esquema.sql: crea la base, borra y vuelve a crear tablas y vista.
+
+    Así el script se puede correr varias veces sin duplicar datos.
+    """
+    lineas = [l for l in archivo.read_text(encoding="utf-8").splitlines()
+              if not l.strip().startswith("--")]
+    for sentencia in "\n".join(lineas).split(";"):
+        if sentencia.strip():
+            bd.ejecutar(sentencia)
     bd.commit()
 
 
@@ -132,7 +152,8 @@ def main():
         return
 
     try:
-        vaciar_tablas(bd)
+        crear_esquema(bd)
+        print("Base y tablas creadas con", ESQUEMA.name)
         print("Ciudades cargadas:", CargadorCiudades(bd).cargar(clima))
         print("Registros de clima cargados:", CargadorClima(bd).cargar(clima))
         print("Registros de salud cargados:", CargadorSalud(bd).cargar(salud))
