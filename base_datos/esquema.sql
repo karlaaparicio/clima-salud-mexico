@@ -73,7 +73,9 @@ INSERT INTO estado (id_estado, nombre) VALUES
 
 INSERT INTO enfermedad (nombre) VALUES ('Dengue');
 
--- Cruce clima-salud por estado y mes (solo estados con ciudades de clima)
+-- Cruce clima-salud por estado y mes (solo estados con ciudades de clima).
+-- Si un estado tiene varias ciudades (Baja California), se promedian todas
+-- las variables, incluidos los días de calor extremo.
 CREATE VIEW vista_clima_salud AS
 SELECT e.id_estado, e.nombre AS estado, cs.anio, cs.mes,
        cl.temp_max_prom, cl.precipitacion_total, cl.humedad_prom,
@@ -85,7 +87,7 @@ JOIN (
          ROUND(AVG(m.temp_max_prom), 2) AS temp_max_prom,
          ROUND(AVG(m.precipitacion_total), 2) AS precipitacion_total,
          ROUND(AVG(m.humedad_prom), 2) AS humedad_prom,
-         SUM(m.dias_calor_extremo) AS dias_calor_extremo
+         ROUND(AVG(m.dias_calor_extremo), 1) AS dias_calor_extremo
   FROM clima_mensual m
   JOIN ciudad c ON c.id_ciudad = m.id_ciudad
   GROUP BY c.id_estado, m.anio, m.mes
