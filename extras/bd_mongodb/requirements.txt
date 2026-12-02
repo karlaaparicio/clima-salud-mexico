@@ -1,6 +1,0 @@
-pymysql
-pymongo
-python-dotenv
-streamlit
-pandas
-plotly
