@@ -36,7 +36,6 @@ data/processed/   datos limpios (clima_ciudad_mes.csv, dengue_estado_mes_2023.cs
 base_datos/       esquema.sql, cargar_datos.py, clima_salud_mexico.sql (exportación con los INSERT)
 dashboards/       aplicación de Streamlit (Inicio.py y carpeta pages/)
 docs/capturas/    imágenes de los dashboards
-extras/           trabajo complementario que NO forma parte del ETL (ver extras/bd_mongodb/README.md)
 ```
 
 ## Base de datos
