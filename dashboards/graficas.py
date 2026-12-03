@@ -3,9 +3,6 @@ import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-import estilo as e
-
-
 def barras_horizontales(df, valor, categoria, titulo_x, formato=",.0f"):
     """Barras horizontales ordenadas de mayor a menor (una sola serie)."""
     d = df.sort_values(valor, ascending=True)
