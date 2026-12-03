@@ -1,45 +1,40 @@
-"""Conexión a MySQL y carga de datos para los dashboards.
-
-La conexión se configura con variables de entorno (nunca en el código):
-    MYSQL_HOST (localhost)  MYSQL_PORT (3306)  MYSQL_USER (root)
-    MYSQL_PASSWORD          MYSQL_DATABASE (clima_salud_mexico)
-"""
-import os
+"""Carga de datos para los dashboards desde los CSV de data/processed (sin MySQL)."""
+import unicodedata
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import streamlit as st
-from sqlalchemy import create_engine, text
-from sqlalchemy.engine import URL
+
+DATOS = Path(__file__).resolve().parent.parent / "data" / "processed"
+VARIABLES_CLIMA = ["temp_max_prom", "precipitacion_total", "humedad_prom", "dias_calor_extremo"]
 
 
-@st.cache_resource
-def _motor():
-    url = os.getenv("DB_URL")  # opcional: URL completa (útil para pruebas)
-    if not url:
-        url = URL.create(
-            "mysql+mysqlconnector",
-            username=os.getenv("MYSQL_USER", "root"),
-            password=os.getenv("MYSQL_PASSWORD", ""),
-            host=os.getenv("MYSQL_HOST", "localhost"),
-            port=int(os.getenv("MYSQL_PORT", "3306")),
-            database=os.getenv("MYSQL_DATABASE", "clima_salud_mexico"),
-        )
-    return create_engine(url, pool_pre_ping=True)
+def _clave(nombre) -> str:
+    """Nombre de estado sin acentos ni mayúsculas, para cruzar clima y dengue."""
+    texto = unicodedata.normalize("NFKD", str(nombre))
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    return " ".join(texto.lower().split())
 
 
-@st.cache_data(ttl=600, show_spinner="Consultando la base de datos...")
+@st.cache_data(show_spinner=False)
+def _dengue() -> pd.DataFrame:
+    df = pd.read_csv(DATOS / "dengue_estado_mes_2023.csv")
+    df["clave"] = df["estado"].map(_clave)
+    return df
+
+
+@st.cache_data(show_spinner=False)
+def _clima() -> pd.DataFrame:
+    df = pd.read_csv(DATOS / "clima_ciudad_mes.csv")
+    df["clave"] = df["estado"].map(_clave)
+    return df
+
+
 def consultar(sql: str) -> pd.DataFrame:
-    try:
-        with _motor().connect() as conexion:
-            return pd.read_sql(text(sql), conexion)
-    except Exception as error:  # mensaje claro en vez de un traceback largo
-        st.error(
-            "No se pudo consultar la base de datos. Revisa que MySQL esté "
-            "encendido y que MYSQL_USER, MYSQL_PASSWORD y MYSQL_DATABASE estén "
-            f"definidos.\n\nDetalle: {type(error).__name__}"
-        )
-        st.stop()
+    """Ya no se usa MySQL: los dashboards leen los CSV."""
+    st.error("Este dashboard lee los CSV de data/processed y ya no consulta MySQL.")
+    st.stop()
 
 
 def _numericas(df: pd.DataFrame, columnas) -> pd.DataFrame:
@@ -50,12 +45,14 @@ def _numericas(df: pd.DataFrame, columnas) -> pd.DataFrame:
 
 
 def clima_dengue() -> pd.DataFrame:
-    """Vista estado-mes con clima promedio y casos de dengue."""
-    df = consultar(
-        "SELECT id_estado, estado, anio, mes, temp_max_prom, precipitacion_total, "
-        "humedad_prom, dias_calor_extremo, casos_confirmados, defunciones "
-        "FROM vista_clima_salud"
-    )
+    """Estado-mes con clima promedio (de sus ciudades) y casos de dengue."""
+    d = _dengue()
+    c = _clima()
+    prom = c.groupby(["clave", "anio", "mes"], as_index=False)[VARIABLES_CLIMA].mean()
+    df = d.merge(prom, on=["clave", "anio", "mes"], how="inner")
+    df = df[["id_estado", "estado", "anio", "mes"] + VARIABLES_CLIMA
+            + ["casos_confirmados", "defunciones"]]
+    df = df.sort_values(["estado", "anio", "mes"]).reset_index(drop=True)
     return _numericas(df, df.columns.drop("estado"))
 
 
@@ -64,35 +61,22 @@ def casos_estado_mes() -> pd.DataFrame:
 
     tiene_clima indica si el estado tiene al menos una ciudad con datos de clima.
     """
-    df = consultar(
-        "SELECT e.id_estado, e.nombre AS estado, cs.anio, cs.mes, "
-        "cs.casos_confirmados, cs.defunciones, "
-        "EXISTS (SELECT 1 FROM ciudad c WHERE c.id_estado = e.id_estado) AS tiene_clima "
-        "FROM casos_salud cs JOIN estado e ON e.id_estado = cs.id_estado"
-    )
-    df = _numericas(df, df.columns.drop("estado"))
-    df["tiene_clima"] = df["tiene_clima"].astype(bool)
-    return df
+    d = _dengue().copy()
+    d["tiene_clima"] = d["clave"].isin(set(_clima()["clave"]))
+    d = d[["id_estado", "estado", "anio", "mes", "casos_confirmados",
+           "defunciones", "tiene_clima"]]
+    d = _numericas(d, d.columns.drop("estado"))
+    d["tiene_clima"] = d["tiene_clima"].astype(bool)
+    return d
 
 
 def clima_ciudades() -> pd.DataFrame:
     """Clima mensual por ciudad (todos los años) con su estado."""
-    clima = consultar("SELECT * FROM clima_mensual")
-    ciudad = consultar("SELECT * FROM ciudad")
-    estado = consultar("SELECT * FROM estado")
-
-    # El nombre de la ciudad puede llamarse distinto según el esquema
-    candidatos = ["nombre", "ciudad", "nombre_ciudad", "name"]
-    col_ciudad = next((c for c in candidatos if c in ciudad.columns), None)
-    if col_ciudad is None:
-        texto = [c for c in ciudad.columns if ciudad[c].dtype == object]
-        col_ciudad = texto[0]
-    ciudad = ciudad.rename(columns={col_ciudad: "ciudad"})[["id_ciudad", "ciudad", "id_estado"]]
-    estado = estado.rename(columns={"nombre": "estado"})[["id_estado", "estado"]]
-
-    df = clima.merge(ciudad, on="id_ciudad").merge(estado, on="id_estado")
-    return _numericas(df, ["anio", "mes", "temp_max_prom", "precipitacion_total",
-                           "humedad_prom", "dias_calor_extremo"])
+    df = _clima().copy()
+    df["id_ciudad"] = pd.factorize(df["ciudad"] + "|" + df["estado"])[0] + 1
+    columnas = ["id_ciudad", "ciudad", "estado", "anio", "mes"] + VARIABLES_CLIMA
+    df = df[columnas]
+    return _numericas(df, ["anio", "mes"] + VARIABLES_CLIMA)
 
 
 def correlacion_con_rezago(df: pd.DataFrame, variable: str, rezagos=range(0, 4)) -> pd.DataFrame:
