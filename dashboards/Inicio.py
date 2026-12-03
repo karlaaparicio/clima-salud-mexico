@@ -7,7 +7,7 @@ st.write(
     "Proyecto ETL y dashboards sobre la relación entre el clima (temperatura, "
     "humedad y lluvia) y el dengue en México. Los datos vienen de Open-Meteo "
     "(clima) y de los datos abiertos de la Dirección General de Epidemiología "
-    "(dengue), y se consultan desde la base de datos MySQL del proyecto."
+    "(dengue), y se leen de los CSV del proyecto."
 )
 st.subheader("Dashboards")
 st.markdown(

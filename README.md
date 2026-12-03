@@ -7,7 +7,7 @@ Proyecto final de **Programación para la Extracción de Datos** (UABC, Licencia
 
 ## ¿De qué trata?
 
-Un proceso ETL (extracción, transformación y carga) que junta datos de **clima** y de **dengue** en México, los guarda en una base de datos MySQL normalizada y los muestra en tres dashboards. El objetivo es ver si los estados y los meses con más calor, humedad o lluvia son también los que concentran más casos de dengue.
+Un proceso ETL (extracción, transformación y carga) que junta datos de **clima** y de **dengue** en México, los guarda en una base de datos MySQL normalizada y en CSV, y los muestra en tres dashboards que leen los CSV. El objetivo es ver si los estados y los meses con más calor, humedad o lluvia son también los que concentran más casos de dengue.
 
 ### Preguntas que responde
 
@@ -49,7 +49,7 @@ Hay dos formas de crearla:
 
 ## Cómo correr el proyecto
 
-Requisitos: Python 3.12 y MySQL 8. Todos los comandos se corren **desde la raíz del repositorio**.
+Requisitos: Python 3.9 o superior (probado con 3.9.6). MySQL 8 solo hace falta para el paso 4 (opcional); los dashboards no lo usan. Todos los comandos se corren **desde la raíz del repositorio**.
 
 **1. Entorno e instalación**
 
@@ -59,7 +59,6 @@ Windows (PowerShell):
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-$env:MYSQL_PASSWORD = "tu_contraseña"
 ```
 
 macOS o Linux:
@@ -68,10 +67,9 @@ macOS o Linux:
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-export MYSQL_PASSWORD="tu_contraseña"
 ```
 
-La contraseña se lee de la variable de entorno y no está escrita en el código. Variables opcionales: `MYSQL_HOST` (localhost), `MYSQL_PORT` (3306), `MYSQL_USER` (root), `MYSQL_DATABASE` (clima_salud_mexico).
+Con esto ya se pueden abrir los dashboards (paso 5): leen los CSV de `data/processed/` y no necesitan MySQL.
 
 **2. Extracción** (opcional: los resultados ya están en `data/`)
 
@@ -87,7 +85,9 @@ python transformacion/limpiar_clima.py
 python transformacion/limpiar_salud.py
 ```
 
-**4. Carga en MySQL**
+**4. Carga en MySQL** (opcional: los dashboards no la usan)
+
+Requiere MySQL 8. La contraseña se lee de la variable de entorno `MYSQL_PASSWORD` y no está escrita en el código: `$env:MYSQL_PASSWORD = "tu_contraseña"` en PowerShell o `export MYSQL_PASSWORD="tu_contraseña"` en macOS y Linux. Variables opcionales: `MYSQL_HOST` (localhost), `MYSQL_PORT` (3306), `MYSQL_USER` (root), `MYSQL_DATABASE` (clima_salud_mexico).
 
 ```
 python base_datos/cargar_datos.py

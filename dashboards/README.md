@@ -1,20 +1,17 @@
 # Dashboards (Streamlit + Plotly)
 
-Tres dashboards que consultan la base de datos MySQL `clima_salud_mexico`.
+Tres dashboards que leen los CSV de `data/processed/`. No necesitan MySQL.
 
 ## Cómo correrlos
 
-Desde la raíz del repositorio, con la base ya cargada (`python base_datos/cargar_datos.py`):
+Desde la raíz del repositorio:
 
 ```
 pip install -r requirements.txt
 streamlit run dashboards/Inicio.py
 ```
 
-Antes hay que definir la contraseña de MySQL (no va en el código): `$env:MYSQL_PASSWORD = "tu_contraseña"` en PowerShell o `export MYSQL_PASSWORD="tu_contraseña"` en macOS y Linux.
-
-Variables opcionales: `MYSQL_HOST` (localhost), `MYSQL_PORT` (3306),
-`MYSQL_USER` (root), `MYSQL_DATABASE` (clima_salud_mexico).
+No hace falta configurar nada más.
 
 ## Dashboards
 
@@ -28,6 +25,6 @@ Variables opcionales: `MYSQL_HOST` (localhost), `MYSQL_PORT` (3306),
 
 - `Inicio.py`: página de inicio.
 - `pages/`: un archivo por dashboard.
-- `db.py`: conexión a MySQL y consultas (usa la vista `vista_clima_salud` y las tablas `casos_salud`, `clima_mensual`, `ciudad` y `estado`).
+- `db.py`: carga y cruce de los CSV de `data/processed/` (`clima_ciudad_mes.csv` y `dengue_estado_mes_2023.csv`).
 - `graficas.py`: construcción de las figuras de Plotly.
 - `estilo.py`: colores y formato comunes.
